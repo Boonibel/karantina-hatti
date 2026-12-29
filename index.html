@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Karantina Hattı — Bonibel Studios</title>
+  <style>
+    :root{--gold:#f5b935;--cream:#fff9eb;--muted:#b8cbbd;}
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    html,body{height:100%;background:#111b14;color:var(--cream);font-family:system-ui,-apple-system,sans-serif;overflow:hidden;}
+    .app{max-width:440px;height:100%;margin:0 auto;display:flex;flex-direction:column;background:linear-gradient(180deg,#233829,#152419);}
+    .splash{
+      position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      background:radial-gradient(circle at 50% 38%,#2b4933,#0d1710 78%);
+      animation:splashOut .4s ease 1.1s forwards;
+    }
+    .splash.done{display:none;}
+    @keyframes splashOut{to{opacity:0;visibility:hidden;}}
+    .splash-badge{font-size:28px;font-weight:900;letter-spacing:2px;color:var(--gold);text-shadow:0 3px 0 #4a2b04;}
+    .splash-sub{margin-top:8px;font-size:12px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px;background:rgba(10,18,12,.8);border-bottom:2px solid #3c5a42;}
+    .pill{padding:6px 10px;border-radius:999px;background:#1c2e21;border:1.5px solid #4c6f52;font-size:12px;font-weight:800;}
+    .wave-pill{background:linear-gradient(180deg,#ffd45e,#d48b17);color:#2c1800;border-color:#fff0b8;}
+    .content{flex:1;overflow-y:auto;padding:10px 12px 14px;display:none;flex-direction:column;gap:10px;}
+    .content.active{display:flex;}
+    .arena-wrap{position:relative;border-radius:16px;overflow:hidden;border:3px solid #597c5e;background:#1a2b1f;}
+    canvas#gameCanvas{width:100%;height:auto;display:block;aspect-ratio:16/9;}
+    .hud-bars{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:8px;pointer-events:none;}
+    .hp-box{flex:1;background:rgba(0,0,0,.6);border:1.5px solid rgba(255,255,255,.25);border-radius:999px;padding:2px;position:relative;height:18px;}
+    .hp-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#22c55e,#86efac);}
+    .hp-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;text-shadow:0 1px 2px #000;}
+    .actions{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;}
+    .btn{border:none;border-radius:14px;padding:12px 10px;font-weight:900;font-size:14px;cursor:pointer;}
+    .btn-gold{background:linear-gradient(180deg,#ffd86b,#d98a14);color:#2b1700;box-shadow:0 4px 0 #7a4704;}
+    .btn-green{background:linear-gradient(180deg,#4ade80,#16a34a);color:#062310;box-shadow:0 4px 0 #0c5928;}
+    .btn-gray{background:linear-gradient(180deg,#64748b,#334155);color:#f8fafc;box-shadow:0 4px 0 #1e293b;}
+    .btn:disabled{opacity:.45;}
+    .panel{background:linear-gradient(180deg,#6b4423,#4d2f16);border:3px solid #9c6a3c;border-radius:18px;padding:12px;}
+    .panel-title{text-align:center;font-weight:900;font-size:12px;letter-spacing:1px;margin-bottom:8px;color:#fde68a;}
+    .grid-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;}
+    .slot{background:#1b261e;border:2px solid #485e4d;border-radius:12px;padding:7px 4px;text-align:center;min-height:76px;}
+    .slot-name{font-size:9px;font-weight:800;color:#cbd5e1;}
+    .slot-val{font-size:10px;font-weight:800;color:#fde68a;margin-top:4px;}
+    .talent-row,.card-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#1a281e;border:1.5px solid #46634d;border-radius:13px;padding:9px 11px;margin-bottom:8px;}
+    .nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 10px 12px;background:#0e1711;border-top:2px solid #35503b;}
+    .nav button{background:#1b2c20;border:1.5px solid #3b5842;border-radius:12px;color:#cbd5e1;padding:8px 4px;font-size:11px;font-weight:800;cursor:pointer;}
+    .nav button.active{background:linear-gradient(180deg,#ffd86b,#d98a14);color:#2b1700;}
+    .toast{position:fixed;top:62px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fef08a;border:1.5px solid var(--gold);padding:7px 14px;border-radius:999px;font-size:12px;font-weight:800;opacity:0;pointer-events:none;z-index:95;}
+    .toast.show{opacity:1;}
+    .menu-hero{height:130px;border-radius:14px;overflow:hidden;border:2px solid #9c6a3c;margin:10px 0;background:#17251b;}
+    .menu-hero img{width:100%;height:100%;object-fit:cover;display:block;}
+  </style>
+</head>
+<body>
+  <div class="splash" id="splash" onclick="this.classList.add('done')">
+    <div class="splash-badge">BONIBEL STUDIOS</div>
+    <div class="splash-sub">Karantina Hattı</div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="pill" id="statPill">Sv.1 · Güç 45</div>
+      <div class="pill wave-pill" id="wavePill">DALGA 1</div>
+      <div class="pill" id="currPill">🪙 120 · 💎 10</div>
+    </header>
+
+    <section class="content active" id="tab-menu">
+      <div class="panel" style="text-align:center;">
+        <div class="panel-title">BONIBEL STUDIOS</div>
+        <h1 style="font-size:26px;font-weight:900;color:var(--gold);">KARANTİNA HATTI</h1>
+        <p id="menuSummary" style="font-size:12px;margin-top:4px;">Seviye 1 · Güç 45 · 0 Av</p>
+        <div class="menu-hero">
+          <img src="bg.png.JPEG" alt="Sahne" onerror="this.style.display='none'" />
+        </div>
+        <div style="display:flex;flex-direction:column;gap:9px;">
+          <button class="btn btn-gold" onclick="switchTab('battle')">▶ SAVAŞA GİR (DALGA <span id="menuWave">1</span>)</button>
+          <button class="btn btn-green" onclick="switchTab('talent')">⬆️ YETENEK AĞACI</button>
+          <button class="btn btn-gray" onclick="switchTab('rewards')">🏆 ÖDÜLLER & SIFIRLA</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="content" id="tab-battle">
+      <div class="arena-wrap">
+        <canvas id="gameCanvas" width="640" height="360"></canvas>
+        <div class="hud-bars">
+          <div class="hp-box"><div class="hp-fill" id="hpFill" style="width:100%"></div><div class="hp-txt" id="hpTxt">120 / 120</div></div>
+          <div class="hp-box" style="max-width:120px;"><div class="hp-fill" id="waveFill" style="width:0%;background:linear-gradient(90deg,#f97316,#facc15)"></div><div class="hp-txt" id="waveTxt">0 / 6</div></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-gold" id="chestBtn" onclick="openChest()">🎁 SANDIK (80 🪙)</button>
+        <button class="btn btn-green" id="healBtn" onclick="healHero()">💚 İYİLEŞ (20)</button>
+      </div>
+      <div class="panel">
+        <div class="panel-title">EKİPMAN & YOLDAŞ</div>
+        <div class="grid-slots" id="slotGrid"></div>
+      </div>
+    </section>
+
+    <section class="content" id="tab-talent">
+      <div class="panel"><div class="panel-title">YETENEK AĞACI</div><div id="talentList"></div></div>
+    </section>
+
+    <section class="content" id="tab-rewards">
+      <div class="panel">
+        <div class="panel-title">ÖDÜLLER</div>
+        <button class="btn btn-green" style="width:100%;margin-bottom:10px;" onclick="claimBonus()">🎁 Bonus +150 🪙 & +5 💎</button>
+        <button class="btn btn-gray" style="width:100%;" onclick="resetAll()">Kayıt Sıfırla</button>
+      </div>
+    </section>
+
+    <nav class="nav">
+      <button id="nav-menu" class="active" onclick="switchTab('menu')">🏠 Menü</button>
+      <button id="nav-battle" onclick="switchTab('battle')">⚔️ Savaş</button>
+      <button id="nav-talent" onclick="switchTab('talent')">⬆️ Yetenek</button>
+      <button id="nav-rewards" onclick="switchTab('rewards')">🏆 Ödül</button>
+    </nav>
+  </div>
+
+  <script>
+    setTimeout(function(){
+      var s = document.getElementById('splash');
+      if (s) s.classList.add('done');
+    }, 1600);
+
+    var SLOTS = ['weapon','helmet','chest','gloves','boots','pants','shield'];
+    var LABELS = {weapon:'SİLAH',helmet:'KASK',chest:'YELEK',gloves:'ELDİVEN',boots:'BOT',pants:'PANTOLON',shield:'KALKAN'};
+    var TALENTS = [
+      {id:'atk',name:'Keskin Nişancı',desc:'+10 Hasar',cost:50},
+      {id:'hp',name:'Demir Deri',desc:'+45 Can',cost:45},
+      {id:'def',name:'Çelik Plaka',desc:'+8 Zırh',cost:55}
+    ];
+
+    var SPRITES = {
+      bg: {img:new Image(), ok:false},
+      hero: {img:new Image(), ok:false},
+      zombie: {img:new Image(), ok:false},
+      boss: {img:new Image(), ok:false}
+    };
+    function loadImg(key, src){
+      SPRITES[key].img.onload = function(){ SPRITES[key].ok = true; };
+      SPRITES[key].img.src = src;
+    }
+    loadImg('bg', 'bg.png.JPEG');
+    loadImg('hero', 'hero.png.PNG');
+    loadImg('zombie', 'zombie.png.PNG');
+    loadImg('boss', 'boss.png.PNG');
+
+    var state = {
+      level:1, gold:120, gems:10, wave:1, kills:0,
+      equip:{weapon:{power:26,rarity:0}},
+      talents:{atk:0,hp:0,def:0}
+    };
+
+    function getStats(){
+      var atk = 20 + state.talents.atk * 10 + (state.equip.weapon ? state.equip.weapon.power : 0);
+      var maxHp = 120 + state.talents.hp * 45;
+      var def = 4 + state.talents.def * 8;
+      var power = Math.round(atk * 2.1 + maxHp * 0.55 + def * 1.8);
+      return {atk:atk, maxHp:maxHp, def:def, power:power};
+    }
+
+    var combat = {hp:120, killsInWave:0, target:6, enemies:[], bullets:[], popups:[], fireCd:0, recoil:0, bgX:0};
+    function spawnWaveEnemy(){
+      var isBoss = state.wave % 5 === 0;
+      var sc = 1 + (state.wave - 1) * 0.25;
+      combat.enemies = [{x:680, boss:isBoss, hp:Math.round((isBoss?260:48)*sc), maxHp:Math.round((isBoss?260:48)*sc), atk:Math.round((isBoss?20:8)*sc), spd:isBoss?22:38, atkCd:1.2}];
+    }
+    spawnWaveEnemy();
+
+    function toast(msg){
+      var t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      setTimeout(function(){ t.classList.remove('show'); }, 1500);
+    }
+
+    function switchTab(name){
+      var tabs = document.querySelectorAll('.content');
+      var navs = document.querySelectorAll('.nav button');
+      for (var i=0;i<tabs.length;i++) tabs[i].classList.remove('active');
+      for (var j=0;j<navs.length;j++) navs[j].classList.remove('active');
+      document.getElementById('tab-'+name).classList.add('active');
+      document.getElementById('nav-'+name).classList.add('active');
+      renderUI();
+    }
+
+    function openChest(){
+      if (state.gold < 80) return;
+      state.gold -= 80;
+      var slot = SLOTS[Math.floor(Math.random()*SLOTS.length)];
+      var pwr = Math.round((24 + state.wave * 6) * (0.9 + Math.random()*0.7));
+      state.equip[slot] = {power:pwr};
+      toast(LABELS[slot] + ' +' + pwr);
+      renderUI();
+    }
+    function healHero(){
+      var st = getStats();
+      if (state.gold < 20 || combat.hp >= st.maxHp) return;
+      state.gold -= 20;
+      combat.hp = Math.min(st.maxHp, combat.hp + Math.round(st.maxHp * 0.45));
+      toast('Can yenilendi');
+      renderUI();
+    }
+    function buyTalent(id, cost){
+      if (state.gold < cost) return;
+      state.gold -= cost;
+      state.talents[id]++;
+      if (id === 'hp') combat.hp += 45;
+      toast('Yetenek yükseldi');
+      renderUI();
+    }
+    function claimBonus(){ state.gold += 150; state.gems += 5; toast('+150 🪙 +5 💎'); renderUI(); }
+    function resetAll(){ state = {level:1,gold:120,gems:10,wave:1,kills:0,equip:{weapon:{power:26}},talents:{atk:0,hp:0,def:0}}; combat.hp=120; combat.killsInWave=0; spawnWaveEnemy(); renderUI(); }
+
+    function renderUI(){
+      var st = getStats();
+      document.getElementById('statPill').textContent = 'Sv.'+state.level+' · Güç '+st.power;
+      document.getElementById('wavePill').textContent = 'DALGA '+state.wave;
+      document.getElementById('currPill').textContent = '🪙 '+state.gold+' · 💎 '+state.gems;
+      document.getElementById('menuWave').textContent = state.wave;
+      document.getElementById('menuSummary').textContent = 'Seviye '+state.level+' · Güç '+st.power+' · '+state.kills+' Av';
+
+      var hpPct = Math.max(0, Math.min(100, (combat.hp/st.maxHp)*100));
+      document.getElementById('hpFill').style.width = hpPct+'%';
+      document.getElementById('hpTxt').textContent = Math.max(0,Math.round(combat.hp))+' / '+st.maxHp;
+      document.getElementById('waveFill').style.width = Math.min(100,(combat.killsInWave/combat.target)*100)+'%';
+      document.getElementById('waveTxt').textContent = combat.killsInWave+' / '+combat.target;
+
+      document.getElementById('chestBtn').disabled = state.gold < 80;
+      document.getElementById('healBtn').disabled = state.gold < 20 || combat.hp >= st.maxHp;
+
+      var html = '';
+      for (var i=0;i<SLOTS.length;i++){
+        var k = SLOTS[i]; var it = state.equip[k];
+        html += '<div class="slot"><div class="slot-name">'+LABELS[k]+'</div><div class="slot-val">'+(it?'+'+it.power:'Boş')+'</div></div>';
+      }
+      document.getElementById('slotGrid').innerHTML = html;
+
+      var tHtml = '';
+      for (var j=0;j<TALENTS.length;j++){
+        var t = TALENTS[j]; var lv = state.talents[t.id]; var c = t.cost + lv*20;
+        tHtml += '<div class="talent-row"><div><strong>'+t.name+' Sv.'+lv+'</strong><div style="font-size:11px;color:#86efac;">'+t.desc+'</div></div><button class="btn btn-gold" '+(state.gold<c?'disabled':'')+' onclick="buyTalent(\''+t.id+'\','+c+')">'+c+' 🪙</button></div>';
+      }
+      document.getElementById('talentList').innerHTML = tHtml;
+    }
+
+    var canvas = document.getElementById('gameCanvas');
+    var ctx = canvas.getContext('2d');
+    renderUI();
+
+    setInterval(function(){
+      var dt = 0.05;
+      var st = getStats();
+      combat.bgX = (combat.bgX + 1.2) % canvas.width;
+      combat.recoil = Math.max(0, combat.recoil - 2);
+      combat.fireCd -= dt;
+
+      var e = combat.enemies[0];
+      if (e && e.hp > 0){
+        var stopX = e.boss ? 235 : 190;
+        if (e.x > stopX) e.x -= e.spd * dt;
+        else {
+          e.atkCd -= dt;
+          if (e.atkCd <= 0){
+            e.atkCd = 1.4;
+            var dmgIn = Math.max(2, e.atk - Math.round(st.def*0.4));
+            combat.hp -= dmgIn;
+            combat.popups.push({x:115,y:210,txt:'-'+dmgIn,col:'#f87171',life:14});
+            if (combat.hp <= 0){ combat.hp = Math.round(st.maxHp*0.7); spawnWaveEnemy(); }
+          }
+        }
+        if (combat.fireCd <= 0){
+          combat.fireCd = 0.75; combat.recoil = 10;
+          combat.bullets.push({x:150,y:270,dmg:st.atk});
+        }
+      }
+
+      for (var i=combat.bullets.length-1;i>=0;i--){
+        var b = combat.bullets[i]; b.x += 26;
+        if (e && Math.abs(b.x - e.x) < 34){
+          e.hp -= b.dmg;
+          combat.popups.push({x:e.x,y:e.boss?170:215,txt:'-'+b.dmg,col:'#fde047',life:14});
+          combat.bullets.splice(i,1);
+          if (e.hp <= 0){
+            combat.killsInWave++; state.kills++;
+            state.gold += e.boss ? 140 : 28;
+            if (combat.killsInWave >= combat.target){
+              state.wave++; combat.killsInWave = 0; combat.target = state.wave%5===0?1:6;
+              state.gems += state.wave%5===0?15:3; toast('Dalga '+state.wave);
+            }
+            spawnWaveEnemy();
+          }
+        } else if (b.x > canvas.width) combat.bullets.splice(i,1);
+      }
+
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      if (SPRITES.bg.ok){
+        ctx.drawImage(SPRITES.bg.img, -combat.bgX*0.2, 0, canvas.width, canvas.height);
+      } else {
+        ctx.fillStyle = '#2d4733'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      }
+
+      var groundY = 326;
+      var hx = 105 - combat.recoil;
+      if (SPRITES.hero.ok){
+        var hh = 128, hw = hh * (SPRITES.hero.img.naturalWidth / SPRITES.hero.img.naturalHeight || 0.85);
+        ctx.drawImage(SPRITES.hero.img, hx - hw*0.48, groundY - hh + 8, hw, hh);
+      } else { ctx.fillStyle = '#4d7c0f'; ctx.fillRect(hx-20,groundY-70,40,70); }
+
+      if (e && e.hp > 0){
+        var spr = e.boss ? SPRITES.boss : SPRITES.zombie;
+        var eh = e.boss ? 168 : 112;
+        if (spr.ok){
+          var ew = eh * (spr.img.naturalWidth / spr.img.naturalHeight || 0.85);
+          ctx.drawImage(spr.img, e.x - ew/2, groundY - eh + 10, ew, eh);
+        } else { ctx.fillStyle = e.boss?'#dc2626':'#65a30d'; ctx.fillRect(e.x-24,groundY-70,48,70); }
+        var bw = e.boss?90:54;
+        ctx.fillStyle = '#111'; ctx.fillRect(e.x-bw/2, groundY-eh-6, bw, 7);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(e.x-bw/2, groundY-eh-6, bw*Math.max(0,e.hp/e.maxHp), 7);
+      }
+
+      ctx.fillStyle = '#fef08a';
+      for (var k=0;k<combat.bullets.length;k++) ctx.fillRect(combat.bullets[k].x, combat.bullets[k].y, 16, 5);
+
+      ctx.font = '900 17px system-ui'; ctx.textAlign = 'center';
+      for (var p=combat.popups.length-1;p>=0;p--){
+        var pop = combat.popups[p];
+        ctx.fillStyle = pop.col; ctx.fillText(pop.txt, pop.x, pop.y);
+        pop.y -= 2; pop.life--;
+        if (pop.life <= 0) combat.popups.splice(p,1);
+      }
+      renderUI();
+    }, 50);
+  </script>
+</body>
+</html>
