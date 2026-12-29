@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Karantina Hattı — Bonibel Studios</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root{
+      --gold:#f5b935; --gold-dark:#b87b14;
+      --cream:#fff9eb; --muted:#b8cbbd;
+      --r0:#9ca3af; --r1:#38bdf8; --r2:#c084fc; --r3:#f59e0b; --r4:#ef4444;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    html,body{height:100%;background:#111b14;color:var(--cream);font-family:'Inter',system-ui,sans-serif;overflow:hidden;}
+    .app{
+      max-width:440px;height:100%;margin:0 auto;display:flex;flex-direction:column;
+      background:linear-gradient(180deg,#233829 0%,#152419 100%);
+      border-left:1px solid rgba(255,255,255,.06);border-right:1px solid rgba(255,255,255,.06);
+    }
+
+    /* Açılış Splash */
+    .splash{
+      position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      background:radial-gradient(circle at 50% 38%,#2b4933,#0d1710 78%);transition:opacity .45s ease;
+    }
+    .splash.hide{opacity:0;pointer-events:none;}
+    .splash-badge{
+      font-family:'Fredoka',sans-serif;font-size:28px;letter-spacing:2px;color:var(--gold);
+      text-shadow:0 4px 0 #5b3706,0 10px 26px rgba(0,0,0,.6);animation:pulse 1.4s infinite ease-in-out;
+    }
+    .splash-sub{margin-top:8px;font-size:12px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;}
+    @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+
+    /* Üst Bar */
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:10px 12px;background:rgba(10,18,12,.75);border-bottom:2px solid #3c5a42;
+    }
+    .pill{
+      display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;
+      background:#1c2e21;border:1.5px solid #4c6f52;font-size:12px;font-weight:800;
+    }
+    .wave-pill{
+      background:linear-gradient(180deg,#ffd45e,#d48b17);color:#2c1800;border-color:#fff0b8;
+      font-family:'Fredoka',sans-serif;font-size:13px;padding:6px 14px;box-shadow:0 3px 0 #7b4a05;
+    }
+
+    /* İçerik Alanı */
+    .content{flex:1;overflow-y:auto;padding:10px 12px 14px;display:none;flex-direction:column;gap:10px;}
+    .content.active{display:flex;}
+
+    /* Sahne */
+    .arena-wrap{
+      position:relative;border-radius:16px;overflow:hidden;border:3px solid #597c5e;
+      box-shadow:0 8px 20px rgba(0,0,0,.45);background:#1a2b1f;
+    }
+    canvas#gameCanvas{width:100%;height:auto;display:block;aspect-ratio:16/9;}
+    .hud-bars{
+      position:absolute;left:8px;right:8px;top:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;
+    }
+    .hp-box{flex:1;background:rgba(0,0,0,.55);border:1.5px solid rgba(255,255,255,.22);border-radius:999px;padding:2px;position:relative;height:16px;}
+    .hp-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#22c55e,#86efac);transition:width .15s;}
+    .hp-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;text-shadow:0 1px 2px #000;}
+    .wave-prog{
+      position:absolute;left:10px;right:10px;bottom:7px;height:6px;border-radius:999px;
+      background:rgba(0,0,0,.55);overflow:hidden;pointer-events:none;
+    }
+    .wave-prog > i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#fde047);width:0%;}
+
+    /* Aksiyon Butonları */
+    .actions{display:grid;grid-template-columns:1.45fr 1fr;gap:8px;}
+    .btn{
+      border:none;border-radius:14px;padding:12px 10px;font-family:'Fredoka',sans-serif;font-size:15px;
+      cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:transform .08s;
+    }
+    .btn:active{transform:translateY(3px);}
+    .btn-gold{background:linear-gradient(180deg,#ffd86b,#d98a14);color:#2b1700;box-shadow:0 4px 0 #7a4704;}
+    .btn-green{background:linear-gradient(180deg,#4ade80,#16a34a);color:#062310;box-shadow:0 4px 0 #0c5928;}
+    .btn-gray{background:linear-gradient(180deg,#64748b,#334155);color:#f8fafc;box-shadow:0 4px 0 #1e293b;}
+    .btn:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+
+    /* Paneller */
+    .panel{
+      background:linear-gradient(180deg,#6b4423,#4d2f16);border:3px solid #9c6a3c;
+      border-radius:18px;padding:11px;box-shadow:inset 0 2px 0 rgba(255,255,255,.15),0 6px 16px rgba(0,0,0,.35);
+    }
+    .panel-title{
+      width:max-content;margin:-20px auto 10px;padding:4px 16px;border-radius:999px;
+      background:linear-gradient(180deg,#9c6635,#6b421e);border:2px solid #d4a36a;
+      font-family:'Fredoka',sans-serif;font-size:12px;letter-spacing:.8px;text-transform:uppercase;
+    }
+
+    /* 7 Ekipman + 1 Pet Slot */
+    .grid-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;}
+    .slot{
+      background:#1b261e;border:2px solid #485e4d;border-radius:12px;padding:7px 5px;
+      display:flex;flex-direction:column;align-items:center;gap:3px;min-height:84px;position:relative;
+    }
+    .slot.locked{opacity:.65;border-style:dashed;}
+    .slot-name{font-size:9px;font-weight:800;letter-spacing:.5px;color:#cbd5e1;text-transform:uppercase;}
+    .slot-val{font-size:10px;font-weight:800;color:#fde68a;}
+    .slot-stars{font-size:9px;color:#fbbf24;line-height:1;}
+    .r-0{border-color:var(--r0);} .r-1{border-color:var(--r1);box-shadow:0 0 8px rgba(56,189,248,.25);}
+    .r-2{border-color:var(--r2);box-shadow:0 0 8px rgba(192,132,252,.28);}
+    .r-3{border-color:var(--r3);box-shadow:0 0 10px rgba(245,158,11,.35);}
+    .r-4{border-color:var(--r4);box-shadow:0 0 12px rgba(239,68,68,.42);}
+
+    /* Yetenek Satırları */
+    .talent-list{display:flex;flex-direction:column;gap:8px;}
+    .talent-row{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      background:#1a281e;border:1.5px solid #46634d;border-radius:14px;padding:9px 11px;
+    }
+    .talent-info strong{display:block;font-size:13px;}
+    .talent-info span{font-size:11px;color:#86efac;font-weight:700;}
+
+    /* Ödül / Başarım */
+    .card-row{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      background:#1a281e;border:
