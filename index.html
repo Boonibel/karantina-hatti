@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Karantina Hattı — Bonibel Studios</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --gold:#f5b935; --gold-dark:#b87b14; --green:#52c45b; --green-dark:#2b8533;
+      --cream:#fff9eb; --muted:#b8cbbd; --wood:#59381d; --wood-dark:#36200f;
+      --r0:#9ca3af; --r1:#38bdf8; --r2:#c084fc; --r3:#f59e0b; --r4:#ef4444;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+    html,body{height:100%;background:#111b15;color:var(--cream);font-family:'Fredoka',system-ui,sans-serif;overflow:hidden}
+    .app{
+      max-width:440px;height:100%;margin:0 auto;display:flex;flex-direction:column;
+      background:linear-gradient(180deg,#253d2e,#142219);position:relative;
+      border-left:2px solid #486352;border-right:2px solid #486352;
+    }
+
+    /* Açılış Splash */
+    .splash{
+      position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;gap:12px;
+      background:radial-gradient(circle at 50% 35%,#2f543e,#0e1812);transition:opacity .4s;
+    }
+    .splash.hide{opacity:0;pointer-events:none}
+    .logo-box{
+      padding:18px 28px;border-radius:22px;background:linear-gradient(180deg,#47301c,#26180c);
+      border:3px solid var(--gold);box-shadow:0 8px 0 #140d07,0 16px 32px rgba(0,0,0,.65);text-align:center;
+    }
+    .logo-title{font-size:38px;font-weight:700;letter-spacing:3px;text-shadow:0 3px 0 #1a120b}
+    .logo-sub{font-size:13px;letter-spacing:7px;color:var(--gold);margin-top:4px;font-weight:700}
+
+    /* Üst HUD */
+    .hud{
+      display:flex;justify-content:space-between;align-items:center;gap:6px;
+      padding:7px 10px;background:linear-gradient(180deg,#2d4235,#1b2920);
+      border-bottom:2px solid #4e6b59;font-size:12px;
+    }
+    .badge{
+      background:#152019;border:1.5px solid #52705e;border-radius:10px;
+      padding:4px 8px;display:flex;align-items:center;gap:5px;font-weight:600;
+    }
+    .stage-pill{
+      background:linear-gradient(180deg,#f7c348,#c98212);color:#241402;
+      padding:4px 12px;border-radius:12px;font-weight:700;border:2px solid #fff2c2;
+      box-shadow:0 3px 0 #7a4b04;
+    }
+
+    /* Ekranlar */
+    .screen{flex:1;overflow-y:auto;padding:8px 10px;display:none;flex-direction:column;gap:8px}
+    .screen.active{display:flex}
+
+    /* Katmanlı Butonlar */
+    .btn3d{
+      border:none;border-radius:14px;padding:11px 14px;font-family:'Fredoka',sans-serif;
+      font-weight:700;font-size:15px;color:#fff;cursor:pointer;display:flex;
+      align-items:center;justify-content:center;gap:7px;text-shadow:0 2px 0 rgba(0,0,0,.45);
+      transition:transform .08s;
+    }
+    .btn3d.gold{
+      background:linear-gradient(180deg,#ffe074,#f0a51d);color:#2b1902;text-shadow:0 1px 0 rgba(255,255,255,.5);
+      border:2px solid #fff3bf;box-shadow:0 4px 0 var(--gold-dark);
+    }
+    .btn3d.green{
+      background:linear-gradient(180deg,#6ee077,#38a842);
+      border:2px solid #b8f7bd;box-shadow:0 4px 0 var(--green-dark);
+    }
+    .btn3d.wood{
+      background:linear-gradient(180deg,#63786b,#3f4f45);
+      border:2px solid #8fa698;box-shadow:0 4px 0 #232d27;
+    }
+    .btn3d:active{transform:translateY(3px)}
+    .btn3d:disabled{opacity:.45;filter:grayscale(.7);pointer-events:none}
+
+    /* Ahşap Çerçeveli Kartlar */
+    .wood-panel{
+      background:linear-gradient(180deg,#5b3a1e,#3d2511);border:2.5px solid #8c5d34;
+      border-radius:16px;padding:9px;display:flex;flex-direction:column;gap:8px;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 4px 10px rgba(0,0,0,.35);
+    }
+    .panel-banner{
+      align-self:center;margin-top:-16px;padding:3px 16px;border-radius:99px;
+      background:linear-gradient(180deg,#6b4626,#452b15);border:2px solid #b58250;
+      font-size:12px;font-weight:700;letter-spacing:.6px;color:#ffe9b8;
+      box-shadow:0 2px 4px rgba(0,0,0,.4);
+    }
+    .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+    /* Savaş Canvas */
+    canvas{
+      width:100%;height:195px;border-radius:16px;border:2.5px solid #6b8f79;
+      background:#79c9ed;display:block;box-shadow:0 4px 12px rgba(0,0,0,.35);
+    }
+
+    /* Ekipman Kartları (8 Slot: 7 Ekipman + 1 Pet) */
+    .gear-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+    .g-card{
+      border-radius:12px;padding:5px 3px;display:flex;flex-direction:column;
+      align-items:center;justify-content:space-between;min-height:92px;text-align:center;
+      border:2px solid #63756a;background:linear-gradient(180deg,#2d3831,#1b241e);
+      position:relative;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.15);
+    }
+    .g-card .slot-top{font-size:9px;font-weight:700;letter-spacing:.4px;opacity:.9;text-transform:uppercase}
+    .g-card .icon-box{width:38px;height:38px;display:flex;align-items:center;justify-content:center}
+    .g-card .icon-box svg{width:36px;height:36px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}
+    .g-card .stars{font-size:9px;letter-spacing:1px;color:#ffd447;line-height:1}
+    .g-card .stat-pill{
+      width:100%;background:rgba(0,0,0,.45);border-radius:6px;padding:2px 2px;
+      font-size:9.5px;font-weight:700;color:#fff;
+    }
+
+    /* Enderlik Renkleri */
+    .rar-0{border-color:#9ca3af;background:linear-gradient(180deg,#4b5563,#272d36)}
+    .rar-1{border-color:#38bdf8;background:linear-gradient(180deg,#1d4ed8,#172554)}
+    .rar-2{border-color:#c084fc;background:linear-gradient(180deg,#7e22ce,#3b0764)}
+    .rar-3{border-color:#fbbf24;background:linear-gradient(180deg,#d97706,#78350f);box-shadow:0 0 10px rgba(251,191,36,.35)}
+    .rar-4{border-color:#f87171;background:linear-gradient(180deg,#dc2626,#7f1d1d);box-shadow:0 0 12px rgba(248,113,113,.45)}
+
+    /* Yetenek Kartları */
+    .sk-row{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      background:linear-gradient(180deg,#2c3d32,#1c2921);border:2px solid #526e5c;
+      border-radius:14px;padding:7px 9px;
+    }
+    .sk-icon{
+      width:42px;height:42px;border-radius:50%;background:#18241d;border:2px solid var(--gold);
+      display:flex;align-items:center;justify-content:center;flex-shrink:0;
+    }
+    .sk-icon svg{width:26px;height:26px}
+
+    /* Modal */
+    .modal-bg{
+      position:absolute;inset:0;z-index:40;background:rgba(8,14,10,.8);
+      display:none;align-items:center;justify-content:center;padding:14px;
+    }
+    .modal-bg.open{display:flex}
+    .modal{
+      width:100%;background:linear-gradient(180deg,#4a3019,#2b1b0e);
+      border:3px solid var(--gold);border-radius:20px;padding:14px;
+      display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 32px rgba(0,0,0,.75);
+    }
+    .compare{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .c-box{border-radius:12px;padding:9px;font-size:12px;text-align:center;border:2px solid #6b533b;background:#1f140b}
+
+    /* Alt Navigasyon */
+    .tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#18261d;border-top:2px solid #52705e;padding:4px;gap:4px}
+    .tab{
+      background:none;border:none;color:var(--muted);font-family:'Fredoka',sans-serif;
+      font-size:11px;font-weight:700;padding:5px 2px;border-radius:11px;cursor:pointer;
+      display:flex;flex-direction:column;align-items:center;gap:2px;
+    }
+    .tab svg{width:20px;height:20px}
+    .tab.active{background:linear-gradient(180deg,#ffe074,#e09616);color:#261502}
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- BONIBEL STUDIOS AÇILIŞ -->
+  <div id="splash" class="splash" onclick="closeSplash()">
+    <div class="logo-box">
+      <div class="logo-title">BONIBEL</div>
+      <div class="logo-sub">STUDIOS</div>
+    </div>
+    <small style="color:var(--muted)">Başlamak için dokun...</small>
+  </div>
+
+  <!-- ÜST HUD -->
+  <header class="hud">
+    <div class="badge" id="hudLeft">Sv.1 · Güç 45</div>
+    <div class="stage-pill" id="hudStage">DALGA 1</div>
+    <div class="badge" id="hudRight">🪙 240 · 💎 25</div>
+  </header>
+
+  <!-- 1. ANA MENÜ -->
+  <section id="scr-menu" class="screen active">
+    <div class="wood-panel" style="flex:1;justify-content:space-between;padding:16px;text-align:center">
+      <div>
+        <div style="display:inline-block;padding:4px 12px;border-radius:99px;background:rgba(0,0,0,.4);font-size:11px;color:var(--gold)">BONIBEL STUDIOS</div>
+        <h1 style="font-size:30px;margin-top:6px;text-shadow:0 3px 0 #1f1207">KARANTİNA HATTI</h1>
+        <p id="saveSummary" style="font-size:12px;color:#e5d3b3;margin-top:4px">Kayıt Hazır</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button class="btn3d gold" style="font-size:18px;padding:14px" onclick="go('battle')" id="startBtn">▶ BAŞLAT</button>
+        <button class="btn3d green" onclick="openCollection()">📖 KOLEKSİYON &amp; ENDERLİK</button>
+        <button class="btn3d wood" onclick="go('rewards')">🏆 BAŞARIMLAR &amp; AYARLAR</button>
+      </div>
+
+      <div class="row" style="font-size:11px;color:#d6c29f">
+        <span>Zorunlu Reklam Yok</span>
+        <span>Otomatik Kayıt</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. SAVAŞ & EKİPMAN -->
+  <section id="scr-battle" class="screen">
+    <div style="position:relative">
+      <canvas id="cv" width="400" height="195"></canvas>
+      <div id="bossTag" style="display:none;position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#dc2626;padding:3px 12px;border-radius:99px;font-size:11px;font-weight:700;border:2px solid #fecaca">⚠️ BOSS DALGASI</div>
+    </div>
+
+    <div class="row">
+      <button class="btn3d gold" style="flex:1;padding:10px" onclick="openChest('gold')">
+        🎁 SANDIK AÇ (<span id="costLbl">60</span> 🪙)
+      </button>
+      <button class="btn3d green" style="padding:10px 12px" onclick="healHero()">❤️ İyileş (20)</button>
+    </div>
+
+    <div class="wood-panel" style="margin-top:4px">
+      <div class="panel-banner">EKİPMAN &amp; YOLDAŞ</div>
+      <div id="gearGrid" class="gear-grid"></div>
+    </div>
+  </section>
+
+  <!-- 3. YETENEK AĞACI -->
+  <section id="scr-skills" class="screen">
+    <div class="wood-panel" style="margin-top:4px">
+      <div class="panel-banner">YETENEK AĞACI</div>
+      <div class="row" style="font-size:12px">
+        <span>Kalıcı Kahraman Güçlendirmeleri</span>
+        <span id="skillLock" style="color:var(--gold);font-weight:700"></span>
+      </div>
+      <div id="skillList" style="display:flex;flex-direction:column;gap:7px"></div>
+    </div>
+  </section>
+
+  <!-- 4. ÖDÜL & AYARLAR -->
+  <section id="scr-rewards" class="screen">
+    <div class="wood-panel" style="margin-top:4px">
+      <div class="panel-banner">GÜNLÜK SANDIK &amp; BAŞARIM</div>
+      <div class="row" style="font-size:12px">
+        <span>İsteğe Bağlı Ücretsiz Sandık</span>
+        <span id="adLeft" style="color:#86efac;font-weight:700">5/5 Hak</span>
+      </div>
+      <button id="adBtn" class="btn3d green" onclick="adChest()">🎬 Ücretsiz Sandık Aç (Destansı+ Şansı)</button>
+      <div id="achList" style="display:flex;flex-direction:column;gap:7px"></div>
+    </div>
+
+    <div class="wood-panel" style="margin-top:6px">
+      <div class="panel-banner">AYARLAR</div>
+      <div class="row" style="font-size:13px">
+        <span>Kare Hızı (FPS)</span>
+        <select id="fpsSel" style="padding:7px 10px;border-radius:10px;background:#1b1209;color:#fff;border:1.5px solid #b58250" onchange="S.fps=Number(this.value);save()">
+          <option value="30">30 FPS</option>
+          <option value="60" selected>60 FPS</option>
+          <option value="120">120 FPS</option>
+        </select>
+      </div>
+      <button class="btn3d wood" onclick="resetSave()">Kayıtı Sıfırla</button>
+    </div>
+  </section>
+
+  <!-- ALT NAVİGASYON -->
+  <nav class="tabs" id="navTabs"></nav>
+
+  <!-- KARŞILAŞTIRMA & KOLEKSİYON MODALI -->
+  <div id="modalBg" class="modal-bg" onclick="if(event.target===this)closeModal()">
+    <div id="modalBox" class="modal"></div>
+  </div>
+</div>
+
+<script>
+/* GÖMÜLÜ RENKLİ CHIBI SVG SİMGELERİ (OFFLINE & TELİFSİZ) */
+const SVG = {
+  weapon:`<svg viewBox="0 0 64 64"><g stroke="#1a120b" stroke-width="3.5" stroke-linejoin="round"><path d="M8 38l10-6 26-14 6 6-26 14-6 10-6-2 2-6-6-2z" fill="#475569"/><rect x="26" y="29" width="7" height="13" rx="2" transform="rotate(-28 26 29)" fill="#1e293b"/><path d="M44 18l10-5 3 3-10 5z" fill="#94a3b8"/><path d="M10 38l-5 8 6 3 5-8z" fill="#92400e"/></g></svg>`,
+  helm:`<svg viewBox="0 0 64 64"><g stroke="#1a120b" stroke-width="3.5" stroke-linejoin="round"><path d="M12 36c0-13 9-22 20-22s20 9 20 22v8H12v-8z" fill="#4d7c0f"/><path d="M14 34h36v8H14z" fill="#365314"/><circle cx="25" cy="24" r="5" fill="#38bdf8"/><circle cx="39" cy="24" r="5" fill="#38bdf8"/><rect x="28" y="13" width="8" height="6" rx="2" fill="#f59e0b"/></g></svg>`,
+  armor:`<svg viewBox="0 0 64 64"><g stroke="#1a120b" stroke-width="3.5" stroke-linejoin="round"><path d="M18 12h10l4 6 4-6h10l6 12-6 6v22H18V30l-6-6 6-12z" fill="#65a30d"/><rect x="22" y="28" width="8" height="10" rx="2" fill="#a16207"/><rect x="34" y="28" width="8" height="10" rx="2" fill="#a16207"/><rect x="22" y="41" width="20" height="7" rx="2" fill="#4d7c0f"/></g></svg>`,
+  gloves:`<svg viewBox="0 0 64 64"><g stroke="#1a120b" stroke-width="3.5" stroke-linejoin="round"><path d="M18 26c0-6 4-10 9-10s9 4 9 10v16H18V26z" fill="#78350f"/><path d="M32 22c0-5 4-8 8-8s8 3 8 8v20H32V22z" fill="#92400e"/><rect x="16" y="40" width="34" height="10" rx="3" fill="#475569"/><circle cx="24" cy="28" r="2.5" fill="#fbbf24"/><circle cx="31" cy="28" r="2.5" fill="#fbbf24"/></g></svg>`,
+  boots:`<svg viewBox="0 0 64 64"><g stroke="#1a120b" stroke-width="3.5" stroke-linejoin="round"><path d="M14 14h14v24l10 4v10H12V14h2z" fill="#92400e"/><path d="M32 18h14v24l10 4v10H30V18h2z" fill="#b45309"/><rect x="12" y="48" width="26" height="5" fill="#1e293b"/><rect x="30" y="48" width="26" height="5" fill="#1e293b"/></g></svg>`,
+  pants:`<svg viewBox="0 0 64 64"><g stroke="#1a120b" stroke-width="3.5" stroke-linejoin="round"><path d="M16 12h32l4 40H38l-6-22-6 22H12l4-40z" fill="#4d7c0f"/><rect x="18" y="12" width="28" height="6" fill="#78350f"/><rect x="14" y="28" width="8" height="9" rx="2" fill="#365314"/><rect x="42" y="28" width="8" height="9" rx="2" fill="#365314"/></g></svg>`,
+  shield:`<svg viewBox="0 0 64 64"><g stroke="#1a120b" stroke-width="3.5" stroke-linejoin="round"><path d="M32 8l20 8v16c0 13-8 21-20 26-12-5-20-13-20-26V16l20-8z" fill="#64748b"/><path d="M32 14l14 6v12c0 9-5 15-14 19-9-4-14-10-14-19V20l14-6z" fill="#38bdf8"/><path d="M32 20v24M22 31h20" stroke="#fff" stroke-width="4"/></g></svg>`,
+  pet_dog:`<svg viewBox="0 0 64 64"><g stroke="#1a120b" stroke-width="3.5" stroke-linejoin="round"><path d="M16 24l-6-12 12 4M48 24l6-12-12 4" fill="#92400e"/><circle cx="32" cy="34" r="18" fill="#d97706"/><ellipse cx="32" cy="40" rx="9" ry="7" fill="#fde68a"/><circle cx="25" cy="31" r="3" fill="#111"/><circle cx="39" cy="31" r="3" fill="#111"/><circle cx="32" cy="37" r="3.5" fill="#111"/></g></svg>`,
+  pet_wolf:`<svg viewBox="0 0 64 64"><g stroke="#1a120b" stroke-width="3.5" stroke-linejoin="round"><path d="M15 26l-3-16 13 8M49 26l3-16-13 8" fill="#475569"/><polygon points="32,14 50,28 45,48 32,54 19,48 14,28" fill="#64748b"/><polygon points="32,32 42,42 32,52 22,42" fill="#e2e8f0"/><circle cx="24" cy="31" r="3.2" fill="#38bdf8"/><circle cx="40" cy="31" r="3.2" fill="#38bdf8"/><circle cx="32" cy="42" r="3.5" fill="#0f172a"/></g></svg>`,
+  pet_bear:`<svg viewBox="0 0 64 64"><g stroke="#1a120b" stroke-width="3.5" stroke-linejoin="round"><circle cx="16" cy="18" r="7" fill="#78350f"/><circle cx="48" cy="18" r="7" fill="#78350f"/><circle cx="32" cy="35" r="19" fill="#92400e"/><ellipse cx="32" cy="41" rx="10" ry="8" fill="#fcd34d"/><circle cx="25" cy="31" r="3" fill="#111"/><circle cx="39" cy="31" r="3" fill="#111"/><circle cx="32" cy="38" r="4" fill="#111"/></g></svg>`,
+  pet_lion:`<svg viewBox="0 0 64 64"><g stroke="#1a120b" stroke-width="3.5" stroke-linejoin="round"><circle cx="32" cy="34" r="24" fill="#b45309"/><circle cx="32" cy="35" r="16" fill="#fbbf24"/><ellipse cx="32" cy="41" rx="8" ry="6" fill="#fef3c7"/><circle cx="26" cy="32" r="3" fill="#111"/><circle cx="38" cy="32" r="3" fill="#111"/><polygon points="29,37 35,37 32,41" fill="#78350f"/></g></svg>`,
+  sk_atk:`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#7f1d1d" stroke="#fbbf24" stroke-width="3"/><path d="M32 10v44M10 32h44" stroke="#fca5a5" stroke-width="3"/><circle cx="32" cy="32" r="12" fill="none" stroke="#fff" stroke-width="3"/><circle cx="32" cy="32" r="4" fill="#fbbf24"/></svg>`,
+  sk_hp:`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#14532d" stroke="#4ade80" stroke-width="3"/><path d="M32 48S14 36 14 24a9 9 0 0 1 18-2 9 9 0 0 1 18 2c0 12-18 24-18 24z" fill="#ef4444" stroke="#fff" stroke-width="2.5"/></svg>`,
+  sk_arm:`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#1e3a8a" stroke="#60a5fa" stroke-width="3"/><path d="M32 14l15 6v12c0 10-6 16-15 20-9-4-15-10-15-20V20l15-6z" fill="#93c5fd" stroke="#fff" stroke-width="2.5"/></svg>`,
+  sk_crit:`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#581c87" stroke="#e879f9" stroke-width="3"/><circle cx="32" cy="29" r="11" fill="#f3e8ff"/><rect x="26" y="37" width="12" height="8" rx="2" fill="#f3e8ff"/><circle cx="28" cy="28" r="2.5" fill="#581c87"/><circle cx="36" cy="28" r="2.5" fill="#581c87"/></svg>`,
+  sk_spd:`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#78350f" stroke="#fde047" stroke-width="3"/><polygon points="35,12 18,35 31,35 27,52 46,28 33,28" fill="#fde047" stroke="#fff" stroke-width="2"/></svg>`,
+  tab_menu:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/></svg>`,
+  tab_battle:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.9 5L5 6.9l5.1 5.1L5 17.1 6.9 19l5.1-5.1 5.1 5.1 1.9-1.9-5.1-5.1L19 6.9 17.1 5 12 10.1 6.9 5z"/></svg>`,
+  tab_skills:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4 12h5v8h6v-8h5L12 2z"/></svg>`,
+  tab_rewards:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2H6v6c0 3.3 2.7 6 6 6s6-2.7 6-6V2zm-2 6c0 2.2-1.8 4-4 4s-4-1.8-4-4V4h8v4zm-6 8h4v4h3v2H7v-2h3v-4z"/></svg>`
+};
+
+const RARITIES = [
+  {name:'Sıradan', mult:1.0, stars:'★'},
+  {name:'Nadir', mult:1.8, stars:'★★'},
+  {name:'Destansı', mult:3.1, stars:'★★★'},
+  {name:'Efsanevi', mult:5.4, stars:'★★★★'},
+  {name:'Mitik', mult:9.0, stars:'★★★★★'}
+];
+const SLOTS = [
+  {k:'weapon',l:'Silah',s:'atk',b:14,names:['Paslı Tabanca','Pompalı','MP5','M4A1','Plazma Tüfeği']},
+  {k:'helm',l:'Kask',s:'hp',b:65,names:['Bez Başlık','Asker Kaskı','Taktik Miğfer','Gece Görüşlü Kask','Mitik Savaş Kaskı']},
+  {k:'armor',l:'Yelek',s:'arm',b:12,names:['Deri Ceket','Hücum Yeleği','Zırhlı Yelek','Titanyum Göğüslük','Ejderha Zırhı']},
+  {k:'gloves',l:'Eldiven',s:'atk',b:8,names:['İş Eldiveni','Taktik Eldiven','Çelik Pençe','Güç Eldiveni','Mitik Eldiven']},
+  {k:'boots',l:'Ayakkabı',s:'hp',b:45,names:['Eski Bot','Asker Postalı','Hücum Botu','Komando Botu','Fırtına Çizmesi']},
+  {k:'pants',l:'Pantolon',s:'arm',b:10,names:['Kargo Pantolon','Kamuflaj Pantolon','Zırhlı Dizlik','Taktik Pantolon','Mitik Zırh Pantolon']},
+  {k:'shield',l:'Kalkan',s:'arm',b:16,names:['Tahta Kapak','Polis Kalkanı','Koruyucu Kalkan','Aegis Kalkanı','Kutsal Siper']}
+];
+const PETS = [
+  {id:'dog',name:'Sokak Köpeği',r:0,svg:'pet_dog',atk:18,hp:55,crit:1},
+  {id:'shep',name:'Saf Alman Kurdu',r:1,svg:'pet_wolf',atk:45,hp:140,crit:4},
+  {id:'bear',name:'Boz Ayı',r:2,svg:'pet_bear',atk:78,hp:340,crit:3},
+  {id:'lion',name:'Kral Aslan',r:3,svg:'pet_lion',atk:145,hp:520,crit:9},
+  {id:'dire',name:'Mitik Gölge Kurdu',r:4,svg:'pet_wolf',atk:260,hp:880,crit:15}
+];
+const SKILLS = [
+  {id:'atk',n:'Keskin Nişancı',d:'+10 Hasar',c:50,svg:'sk_atk'},
+  {id:'hp',n:'Demir Deri',d:'+45 Sağlık',c:45,svg:'sk_hp'},
+  {id:'arm',n:'Çelik Plaka',d:'+8 Zırh',c:55,svg:'sk_arm'},
+  {id:'crit',n:'Ölümcül Odak',d:'+%1.5 Kritik',c:75,svg:'sk_crit'},
+  {id:'spd',n:'Seri Tetik',d:'+%4 Hız',c:80,svg:'sk_spd'}
+];
+const ACHS = [
+  {id:'k15',t:'15 Enfekte Temizle',fn:s=>s.kills>=15,g:250,m:10},
+  {id:'w5',t:'5. Dalga & Yoldaş Kilidi',fn:s=>s.wave>=5,g:500,m:20},
+  {id:'r2',t:'Destansı Eşya Kuşan',fn:s=>Object.values(s.gear).some(x=>x&&x.r>=2),g:750,m:30},
+  {id:'sk5',t:'5 Yetenek Seviyesi Aç',fn:s=>Object.values(s.skills).reduce((a,b)=>a+b,0)>=5,g:600,m:25}
+];
+
+function loadSave(){ try{ return JSON.parse(localStorage.getItem('KH_RPG_V3')||'null'); }catch(e){ return null; } }
+const DEF = {
+  gold:260,gem:25,wave:1,kills:0,xp:0,lv:1,fps:60,
+  adDay:new Date().toDateString(),adUsed:0,
+  gear:{weapon:{name:'Paslı Tabanca',r:0,val:14}},
+  pet:null,skills:{atk:0,hp:0,arm:0,crit:0,spd:0},claimed:[]
+};
+let S = Object.assign({}, DEF, loadSave()||{});
+S.gear = Object.assign({}, DEF.gear, S.gear||{});
+S.skills = Object.assign({}, DEF.skills, S.skills||{});
+if(S.adDay !== new Date().toDateString()){ S.adDay=new Date().toDateString(); S.adUsed=0; }
+
+function save(){ try{ localStorage.setItem('KH_RPG_V3', JSON.stringify(S)); }catch(e){} }
+function resetSave(){ try{ localStorage.removeItem('KH_RPG_V3'); }catch(e){} location.reload(); }
+function closeSplash(){ document.getElementById('splash').classList.add('hide'); }
+setTimeout(closeSplash, 1400);
+
+function stats(){
+  let hp = 120 + S.lv*22 + S.skills.hp*45;
+  let atk = 16 + S.lv*4 + S.skills.atk*10;
+  let arm = 4 + S.skills.arm*8;
+  let crit = 5 + S.skills.crit*1.5;
+  let spd = 1 + S.skills.spd*0.04;
+  SLOTS.forEach(sl=>{
+    const g = S.gear[sl.k]; if(!g) return;
+    if(sl.s==='hp') hp+=g.val; if(sl.s==='atk') atk+=g.val; if(sl.s==='arm') arm+=g.val;
+  });
+  if(S.pet){ hp+=S.pet.hp; atk+=S.pet.atk; crit+=S.pet.crit; }
+  return {hp,atk,arm,crit,spd,power:Math.round(atk*3+hp*0.4+arm*4+crit*6)};
+}
+
+let heroHp = stats().hp, enemies = [], shots = [], floats = [], muzzle = 0, lastT = 0, fireT = 0, spawnT = 0;
+
+function renderTabs(active){
+  const list = [
+    {id:'menu',lbl:'Menü',svg:'tab_menu'},
+    {id:'battle',lbl:'Savaş',svg:'tab_battle'},
+    {id:'skills',lbl:'Yetenek',svg:'tab_skills'},
+    {id:'rewards',lbl:'Ödül',svg:'tab_rewards'}
+  ];
+  document.getElementById('navTabs').innerHTML = list.map(t=>`
+    <button class="tab ${active===t.id?'active':''}" onclick="go('${t.id}')">
+      ${SVG[t.svg]}<span>${t.lbl}</span>
+    </button>`).join('');
+}
+
+function go(id){
+  document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
+  document.getElementById('scr-'+id).classList.add('active');
+  renderTabs(id);
+  if(id==='skills') renderSkills();
+  if(id==='rewards') renderRewards();
+  renderAll();
+}
+
+function renderAll(){
+  const st = stats();
+  document.getElementById('hudLeft').textContent = `Sv.${S.lv} · Güç ${st.power}`;
+  document.getElementById('hudStage').textContent = S.wave%5===0 ? `DALGA ${S.wave} (BOSS!)` : `DALGA ${S.wave}`;
+  document.getElementById('hudRight').textContent = `🪙 ${S.gold} · 💎 ${S.gem}`;
+  document.getElementById('costLbl').textContent = 50 + S.wave*10;
+  document.getElementById('startBtn').textContent = (S.wave>1||S.kills>0) ? `▶ DEVAM ET (DALGA ${S.wave})` : '▶ BAŞLAT';
+  document.getElementById('saveSummary').textContent = `Seviye ${S.lv} · Güç ${st.power} · ${S.kills} Enfekte Avlandı`;
+  document.getElementById('bossTag').style.display = S.wave%5===0 ? 'block' : 'none';
+  renderGear();
+}
+
+function renderGear(){
+  let html = SLOTS.map(sl=>{
+    const g = S.gear[sl.k];
+    if(!g) return `<div class="g-card">
+      <div class="slot-top" style="color:#9ca3af">${sl.l}</div>
+      <div class="icon-box" style="opacity:.28">${SVG[sl.k]}</div>
+      <div class="stars" style="opacity:.2">★</div>
+      <div class="stat-pill" style="color:#9ca3af">Boş</div>
+    </div>`;
+    const r = RARITIES[g.r];
+    return `<div class="g-card rar-${g.r}">
+      <div class="slot-top">${sl.l}</div>
+      <div class="icon-box">${SVG[sl.k]}</div>
+      <div class="stars">${r.stars}</div>
+      <div class="stat-pill">+${g.val} ${sl.s.toUpperCase()}</div>
+    </div>`;
+  }).join('');
+
+  if(S.wave < 5){
+    html += `<div class="g-card" style="border-style:dashed">
+      <div class="slot-top" style="color:var(--gold)">PET</div>
+      <div class="icon-box" style="font-size:22px">🔒</div>
+      <div class="stars">Dalga 5</div>
+      <div class="stat-pill">Kilitli</div>
+    </div>`;
+  } else if(!S.pet){
+    html += `<div class="g-card">
+      <div class="slot-top">YOLDAŞ</div>
+      <div class="icon-box" style="opacity:.35">${SVG.pet_dog}</div>
+      <div class="stars">★</div>
+      <div class="stat-pill">Sandıktan</div>
+    </div>`;
+  } else {
+    const r = RARITIES[S.pet.r];
+    html += `<div class="g-card rar-${S.pet.r}">
+      <div class="slot-top">YOLDAŞ</div>
+      <div class="icon-box">${SVG[S.pet.svg]}</div>
+      <div class="stars">${r.stars}</div>
+      <div class="stat-pill">+${S.pet.atk} ATK</div>
+    </div>`;
+  }
+  document.getElementById('gearGrid').innerHTML = html;
+}
+
+function rollRarity(bonus=0){
+  const x = Math.random() + bonus;
+  if(x > 0.96) return 4;
+  if(x > 0.87) return 3;
+  if(x > 0.68) return 2;
+  if(x > 0.40) return 1;
+  return 0;
+}
+
+function openChest(mode){
+  const cost = 50 + S.wave*10;
+  if(mode==='gold'){
+    if(S.gold < cost) return;
+    S.gold -= cost;
+  }
+  const r = rollRarity(mode==='ad' ? 0.25 : 0);
+  if(S.wave >= 5 && Math.random() < 0.26){
+    const p = PETS[Math.min(PETS.length-1, r)];
+    showPetModal(p); save(); renderAll(); return;
+  }
+  const sl = SLOTS[Math.floor(Math.random()*SLOTS.length)];
+  const val = Math.round((sl.b + S.wave*6) * RARITIES[r].mult);
+  const item = {k:sl.k, l:sl.l, s:sl.s, r, name:sl.names[r], val};
+  showGearModal(item); save(); renderAll();
+}
+
+function showGearModal(it){
+  const cur = S.gear[it.k], diff = it.val - (cur ? cur.val : 0);
+  document.getElementById('modalBox').innerHTML = `
+    <h3 style="text-align:center;color:var(--gold)">🎁 SANDIK DROBU!</h3>
+    <div class="compare">
+      <div class="c-box">
+        <div style="color:var(--muted)">Mevcut (${it.l})</div>
+        <div style="width:42px;height:42px;margin:4px auto">${SVG[it.k]}</div>
+        <strong>${cur ? cur.name : 'Yok'}</strong><br>
+        <span>+${cur ? cur.val : 0} ${it.s.toUpperCase()}</span>
+      </div>
+      <div class="c-box rar-${it.r}">
+        <div>${RARITIES[it.r].name} (${RARITIES[it.r].stars})</div>
+        <div style="width:42px;height:42px;margin:4px auto">${SVG[it.k]}</div>
+        <strong>${it.name}</strong><br>
+        <span>+${it.val} ${it.s.toUpperCase()} (${diff>=0?'+':''}${diff})</span>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn3d green" style="flex:1" onclick="equipDrop()">✔ Kuşan</button>
+      <button class="btn3d wood" style="flex:1" onclick="sellDrop(${(it.r+1)*25})">♻️ Sat (+${(it.r+1)*25} 🪙)</button>
+    </div>`;
+  window._drop = it;
+  document.getElementById('modalBg').classList.add('open');
+}
+function equipDrop(){
+  const it = window._drop;
+  if(it){ S.gear[it.k] = {name:it.name, r:it.r, val:it.val}; heroHp = stats().hp; }
+  closeModal(); save(); renderAll();
+}
+function sellDrop(g){ S.gold += g; S.xp += 18; checkLv(); closeModal(); save(); renderAll(); }
+
+function showPetModal(p){
+  document.getElementById('modalBox').innerHTML = `
+    <h3 style="text-align:center;color:var(--gold)">🐾 YENİ YOLDAŞ!</h3>
+    <div class="c-box rar-${p.r}">
+      <div style="width:54px;height:54px;margin:4px auto">${SVG[p.svg]}</div>
+      <strong>${p.name} (${RARITIES[p.r].stars})</strong><br>
+      <small>+${p.atk} Hasar · +${p.hp} Sağlık · +%${p.crit} Kritik</small>
+    </div>
+    <button class="btn3d green" onclick='S.pet=${JSON.stringify(p)};heroHp=stats().hp;closeModal();save();renderAll()'>🐾 Yoldaş Olarak Kuşan</button>`;
+  document.getElementById('modalBg').classList.add('open');
+}
+function closeModal(){ document.getElementById('modalBg').classList.remove('open'); }
+
+function openCollection(){
+  document.getElementById('modalBox').innerHTML = `
+    <h3 style="text-align:center;color:var(--gold)">📖 EKİPMAN &amp; YOLDAŞ REHBERİ</h3>
+    <div class="gear-grid">
+      ${SLOTS.map(sl=>`<div class="g-card rar-3"><div class="slot-top">${sl.l}</div><div class="icon-box">${SVG[sl.k]}</div><div class="stat-pill">${sl.s.toUpperCase()}</div></div>`).join('')}
+      <div class="g-card rar-4"><div class="slot-top">Aslan</div><div class="icon-box">${SVG.pet_lion}</div><div class="stat-pill">CRIT+ATK</div></div>
+    </div>
+    <button class="btn3d gold" onclick="closeModal()">Kapat</button>`;
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function renderSkills(){
+  const lock = S.wave < 2;
+  document.getElementById('skillLock').textContent = lock ? '🔒 Dalga 2 de Açılır' : '✅ Aktif';
+  document.getElementById('skillList').innerHTML = SKILLS.map(sk=>{
+    const lv = S.skills[sk.id]||0, cost = Math.round(sk.c*Math.pow(1.28,lv));
+    return `<div class="sk-row">
+      <div class="sk-icon">${SVG[sk.svg]}</div>
+      <div style="flex:1"><strong>${sk.n}</strong> <span style="color:var(--gold)">Sv.${lv}</span><br><small style="color:#86efac">${sk.d}</small></div>
+      <button class="btn3d gold" style="padding:8px 11px;font-size:13px" ${lock||S.gold<cost?'disabled':''} onclick="buySk('${sk.id}',${cost})">${cost} 🪙</button>
+    </div>`;
+  }).join('');
+}
+function buySk(id,c){ if(S.gold<c) return; S.gold-=c; S.skills[id]++; heroHp=stats().hp; save(); renderSkills(); renderAll(); }
+
+function adChest(){ if(S.adUsed>=5) return; S.adUsed++; save(); renderRewards(); openChest('ad'); }
+function renderRewards(){
+  const rem = Math.max(0, 5 - S.adUsed);
+  document.getElementById('adLeft').textContent = `${rem}/5 Hak`;
+  document.getElementById('adBtn').disabled = rem <= 0;
+  document.getElementById('fpsSel').value = S.fps;
+  document.getElementById('achList').innerHTML = ACHS.map(a=>{
+    const ok = a.fn(S), cl = S.claimed.includes(a.id);
+    return `<div class="sk-row">
+      <div style="flex:1"><strong>${a.t}</strong><br><small style="color:var(--gold)">+${a.g} 🪙 · +${a.m} 💎</small></div>
+      <button class="btn3d green" style="padding:7px 10px;font-size:12px" ${!ok||cl?'disabled':''} onclick="claimAch('${a.id}')">${cl?'Alındı':ok?'Al':'Devam'}</button>
+    </div>`;
+  }).join('');
+}
+function claimAch(id){
+  const a = ACHS.find(x=>x.id===id); if(!a||S.claimed.includes(id)) return;
+  S.claimed.push(id); S.gold+=a.g; S.gem+=a.m; save(); renderRewards(); renderAll();
+}
+function healHero(){
+  if(S.gold<20) return; S.gold-=20; heroHp=stats().hp;
+  floats.push({x:66,y:95,txt:'+HP FULL',col:'#4ade80',a:1});
+  save(); renderAll();
+}
+function checkLv(){ while(S.xp >= S.lv*60){ S.xp -= S.lv*60; S.lv++; heroHp = stats().hp; } }
+
+/* ZENGİNLEŞTİRİLMİŞ CHIBI SAVAŞ SAHNESİ */
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+function spawnEnemy(){
+  const boss = S.wave%5===0 && enemies.length===0;
+  const hp = (boss ? 280 : 44) * Math.pow(1.23, S.wave-1);
+  enemies.push({x:412, hp, maxHp:hp, boss, atk:6+S.wave*2, walk:Math.random()*6});
+}
+
+function drawHero(x,y){
+  // Gölge
+  ctx.fillStyle='rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x,y+24,18,6,0,0,Math.PI*2); ctx.fill();
+  // Gövde
+  ctx.fillStyle='#3f6212'; ctx.strokeStyle='#1a120b'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.roundRect(x-13,y-4,26,24,7); ctx.fill(); ctx.stroke();
+  // Kafa
+  ctx.fillStyle='#fed7aa'; ctx.beginPath(); ctx.arc(x,y-18,14,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  // Kask
+  ctx.fillStyle='#4d7c0f'; ctx.beginPath(); ctx.arc(x,y-21,15,Math.PI,0); ctx.fill(); ctx.stroke();
+  ctx.fillRect(x-16,y-23,32,5);
+  // Göz
+  ctx.fillStyle='#111'; ctx.fillRect(x+4,y-20,3.5,4.5);
+  // Tüfek + Namlu Alevi
+  ctx.fillStyle='#1e293b'; ctx.fillRect(x+4,y+2,26,7); ctx.strokeRect(x+4,y+2,26,7);
+  if(muzzle > 0){
+    ctx.fillStyle='#fde047'; ctx.beginPath(); ctx.moveTo(x+31,y+5); ctx.lineTo(x+45,y-2); ctx.lineTo(x+41,y+5); ctx.lineTo(x+46,y+12); ctx.closePath(); ctx.fill();
+  }
+}
+
+function drawPet(x,y){
+  if(!S.pet) return;
+  const col = S.pet.id==='bear'?'#78350f':S.pet.id==='lion'?'#f59e0b':S.pet.id==='dog'?'#d97706':'#64748b';
+  ctx.fillStyle=col; ctx.strokeStyle='#1a120b'; ctx.lineWidth=2.2;
+  ctx.beginPath(); ctx.ellipse(x,y+12,13,9,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x+9,y+4,9,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  // Kulaklar
+  ctx.beginPath(); ctx.moveTo(x+5,y-3); ctx.lineTo(x+7,y-11); ctx.lineTo(x+11,y-3); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#38bdf8'; ctx.fillRect(x+12,y+2,3,3);
+}
+
+function drawZombie(e){
+  const r = e.boss ? 25 : 15;
+  const y = 148 - r + Math.sin(e.walk)*2;
+  ctx.fillStyle='rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(e.x,156,r,5,0,0,Math.PI*2); ctx.fill();
+  // Gövde
+  ctx.fillStyle = e.boss ? '#991b1b' : '#4d7c0f';
+  ctx.strokeStyle='#1a120b'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.roundRect(e.x-r*0.7, y-2, r*1.4, r+4, 6); ctx.fill(); ctx.stroke();
+  // Kafa
+  ctx.fillStyle = e.boss ? '#ef4444' : '#84cc16';
+  ctx.beginPath(); ctx.arc(e.x, y-r*0.55, r*0.78, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  // Gözler
+  ctx.fillStyle = e.boss ? '#fef08a' : '#fff';
+  ctx.beginPath(); ctx.arc(e.x-5, y-r*0.6, 3.5, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#dc2626'; ctx.fillRect(e.x-6, y-r*0.62, 2, 2);
+  // Can Barı
+  ctx.fillStyle='#111'; ctx.fillRect(e.x-18, y-r*1.5-8, 36, 5);
+  ctx.fillStyle='#ef4444'; ctx.fillRect(e.x-18, y-r*1.5-8, 36*Math.max(0,e.hp/e.maxHp), 5);
+}
+
+function loop(t){
+  const minDt = 1000/(S.fps||60);
+  if(t - lastT < minDt){ requestAnimationFrame(loop); return; }
+  const dt = Math.min(0.05, (t-(lastT||t))/1000); lastT = t;
+  const st = stats();
+
+  spawnT += dt;
+  if(spawnT > 1.45 && enemies.length < 4){ spawnT = 0; spawnEnemy(); }
+  if(muzzle > 0) muzzle -= dt;
+
+  fireT += dt * st.spd;
+  if(fireT > 0.52 && enemies.length){
+    fireT = 0; muzzle = 0.09;
+    const crit = Math.random()*100 < st.crit;
+    shots.push({x:108, dmg:Math.round(st.atk*(crit?2.1:1)), crit});
+  }
+
+  // Arka Plan: Gökyüzü, Uzak Harabeler, Çimen, Toprak Yol
+  ctx.fillStyle='#79c9ed'; ctx.fillRect(0,0,400,120);
+  ctx.fillStyle='#94a3b8'; ctx.fillRect(190,68,36,52); ctx.fillRect(232,82,28,38);
+  ctx.fillStyle='#3f9142'; ctx.fillRect(0,115,400,28);
+  ctx.fillStyle='#c49a6c'; ctx.fillRect(0,140,400,55);
+
+  drawPet(34, 134);
+  drawHero(72, 130);
+
+  // Kahraman Can Barı
+  ctx.fillStyle='#111'; ctx.fillRect(42,84,60,7);
+  ctx.fillStyle='#4ade80'; ctx.fillRect(42,84,60*Math.max(0,heroHp/st.hp),7);
+
+  shots.forEach(s=>s.x += 370*dt);
+  shots = shots.filter(s=>s.x < 408);
+  shots.forEach(s=>{
+    ctx.fillStyle = s.crit ? '#fde047' : '#fff';
+    ctx.beginPath(); ctx.roundRect(s.x,130,s.crit?14:10,s.crit?6:4,3); ctx.fill();
+  });
+
+  enemies.forEach(e=>{
+    e.walk += dt*7;
+    if(e.x > 122) e.x -= (e.boss?16:29)*dt;
+    else {
+      heroHp -= Math.max(1, e.atk - st.arm*0.35)*dt;
+      if(heroHp <= 0){ heroHp = st.hp; enemies = []; S.wave = Math.max(1,S.wave-1); renderAll(); }
+    }
+    shots.forEach(s=>{
+      if(Math.abs(s.x - e.x) < 20){
+        e.hp -= s.dmg; s.x = 9999;
+        floats.push({x:e.x, y:96, txt:(s.crit?'CRIT -':'-')+s.dmg, col:s.crit?'#fde047':'#fff', a:1});
+      }
+    });
+    drawZombie(e);
+  });
+
+  const before = enemies.length;
+  enemies = enemies.filter(e=>e.hp > 0);
+  const dead = before - enemies.length;
+  if(dead){
+    S.kills += dead; S.gold += dead*(15 + S.wave*3); S.xp += dead*14;
+    checkLv();
+    if(S.kills % 6 === 0) S.wave++;
+    save(); renderAll();
+  }
+
+  floats.forEach(f=>{
+    f.y -= 28*dt; f.a -= 1.25*dt;
+    ctx.globalAlpha = Math.max(0,f.a);
+    ctx.fillStyle = '#1a120b'; ctx.font = 'bold 13px Fredoka,sans-serif'; ctx.fillText(f.txt,f.x-15,f.y+1);
+    ctx.fillStyle = f.col; ctx.fillText(f.txt,f.x-16,f.y);
+  });
+  ctx.globalAlpha = 1;
+  floats = floats.filter(f=>f.a > 0);
+
+  requestAnimationFrame(loop);
+}
+
+renderTabs('menu');
+renderAll();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
